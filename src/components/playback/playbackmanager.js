@@ -36,6 +36,7 @@ import { MediaError } from 'types/mediaError';
 import { getMediaError } from 'utils/mediaError';
 import { bindSkipSegment } from './skipsegment.ts';
 import * as bitrateTest from 'utils/bitrateTest';
+import { trace } from 'utils/playbackStartTrace';
 
 const UNLIMITED_ITEMS = -1;
 
@@ -2768,10 +2769,12 @@ export class PlaybackManager {
                     playerData.streamInfo = streamInfo;
 
                     return player.play(streamInfo).then(function () {
+                        trace(`playbackManager: ${player.name}.play() resolved, registering current player`);
                         loading.hide();
                         onPlaybackStartedFn();
                         onPlaybackStarted(player, playOptions, streamInfo, mediaSource);
                     }, function (err) {
+                        trace(`playbackManager: ${player.name}.play() rejected, registering current player`, err);
                         // TODO: Improve this because it will report playback start on a failure
                         onPlaybackStartedFn();
                         onPlaybackStarted(player, playOptions, streamInfo, mediaSource);

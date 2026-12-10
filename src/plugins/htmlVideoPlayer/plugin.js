@@ -44,6 +44,7 @@ import { setBackdropTransparency, TRANSPARENCY_LEVEL } from '../../components/ba
 import Events from '../../utils/events.ts';
 import { includesAny } from '../../utils/container.ts';
 import { isHls } from '../../utils/mediaSource.ts';
+import { describePlayer, samplePausedState, startTrace, trace } from '../../utils/playbackStartTrace';
 
 const NATIVE_UNSUPPORTED_SUBTITLE_CODECS = ['ssa', 'ass', 'pgssub', 'dvdsub', 'vobsub'];
 const ASS_SUBTITLE_CODECS = ['ssa', 'ass'];
@@ -500,6 +501,7 @@ export class HtmlVideoPlayer {
     }
 
     async play(options) {
+        startTrace(`htmlVideoPlayer.play() playMethod=${options.playMethod} fullscreen=${options.fullscreen} container=${options.mediaSource?.Container}`);
         this.#started = false;
         this.#timeUpdated = false;
 
@@ -514,6 +516,8 @@ export class HtmlVideoPlayer {
         }
 
         const elem = await this.createMediaElement(options);
+        trace(`<video> ready, autoplay=${elem.autoplay} paused=${elem.paused}`);
+        samplePausedState(elem);
         this.#applyAspectRatio(options.aspectRatio || this.getAspectRatio());
 
         await this.updateVideoUrl(options);
@@ -645,10 +649,13 @@ export class HtmlVideoPlayer {
         }
 
         if (enableHlsJsPlayerForCodecs(options.mediaSource, 'Video') && isHls(options.mediaSource)) {
+            trace('setCurrentSrc: hls.js path');
             return this.setSrcWithHlsJs(elem, options, val);
         } else if (options.playMethod !== 'Transcode' && options.mediaSource.Container?.toUpperCase() === 'FLV') {
+            trace('setCurrentSrc: flv.js path');
             return this.setSrcWithFlvJs(elem, options, val);
         } else {
+            trace('setCurrentSrc: native <video> src path');
             elem.autoplay = true;
 
             const includeCorsCredentials = await getIncludeCorsCredentials();
@@ -660,7 +667,13 @@ export class HtmlVideoPlayer {
             return applySrc(elem, val, options).then(() => {
                 this.#currentSrc = val;
 
-                return playWithPromise(elem, this.onError);
+                trace('native path: calling video.play()');
+                return playWithPromise(elem, this.onError).then(() => {
+                    trace('native path: video.play() promise resolved');
+                }, (err) => {
+                    trace('native path: video.play() promise rejected', err);
+                    throw err;
+                });
             });
         }
     }
@@ -1104,6 +1117,7 @@ export class HtmlVideoPlayer {
          * @type {HTMLMediaElement}
          */
         const elem = e.target;
+        trace(`<video> "playing" event, started=${this.#started} fullscreen=${this._currentPlayOptions?.fullscreen} current player=${describePlayer(playbackManager.getCurrentPlayer())}`);
         if (!this.#started) {
             this.#started = true;
             elem.removeAttribute('controls');

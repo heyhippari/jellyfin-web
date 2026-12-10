@@ -2,6 +2,7 @@ import appSettings from '../scripts/settings/appSettings' ;
 import browser from '../scripts/browser';
 import Events from '../utils/events.ts';
 import { MediaError } from 'types/mediaError';
+import { trace, traceError } from 'utils/playbackStartTrace';
 
 export function getSavedVolume() {
     return appSettings.get('volume') || 1;
@@ -261,7 +262,12 @@ export function destroyFlvPlayer(instance) {
 
 export function bindEventsToHlsPlayer(instance, hls, elem, onErrorFn, resolve, reject) {
     hls.on(Hls.Events.MANIFEST_PARSED, function () {
-        playWithPromise(elem, onErrorFn).then(resolve, function () {
+        trace('hls.js MANIFEST_PARSED: jellyfin handler running, calling video.play()');
+        playWithPromise(elem, onErrorFn).then(function () {
+            trace('hls.js path: video.play() promise resolved');
+            resolve();
+        }, function (err) {
+            trace('hls.js path: video.play() promise rejected', err);
             if (reject) {
                 reject();
                 reject = null;
@@ -271,6 +277,7 @@ export function bindEventsToHlsPlayer(instance, hls, elem, onErrorFn, resolve, r
 
     hls.on(Hls.Events.ERROR, function (event, data) {
         console.error('HLS Error: Type: ' + data.type + ' Details: ' + (data.details || '') + ' Fatal: ' + (data.fatal || false));
+        traceError(`hls.js error details=${data.details} fatal=${data.fatal} during event=${data.event}`, data.error, data);
 
         // try to recover network error
         if (data.type === Hls.ErrorTypes.NETWORK_ERROR
