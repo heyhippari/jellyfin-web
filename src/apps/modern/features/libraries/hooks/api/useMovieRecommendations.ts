@@ -4,7 +4,7 @@ import { getMovieApi } from '@jellyfin/sdk/lib/utils/api/movie-api';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import type { AxiosRequestConfig } from 'axios';
 
-import { useApi } from 'hooks/useApi';
+import { useApi } from '@/hooks/useApi';
 
 const fetchGetMovieRecommendations = async (
     api: Api,
@@ -21,7 +21,7 @@ export const getMovieRecommendationsQuery = (
     params: MovieApiGetMovieRecommendationsRequest = {},
     enabled = true
 ) => queryOptions({
-    queryKey: ['MovieRecommendations', params?.parentId],
+    queryKey: ['MovieRecommendations', params],
     queryFn: ({ signal }) => fetchGetMovieRecommendations(api!, params, { signal }),
     enabled: !!api && enabled
 });
