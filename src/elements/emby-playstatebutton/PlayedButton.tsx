@@ -4,9 +4,9 @@ import React, { type FC, useCallback } from 'react';
 import IconButton from '@mui/material/IconButton';
 import CheckIcon from '@mui/icons-material/Check';
 
-import { useTogglePlayedMutation } from 'apps/modern/features/libraries/hooks/api/useTogglePlayed';
-import { ItemAction } from 'constants/itemAction';
-import globalize from 'lib/globalize';
+import { useTogglePlayedMutation } from '@/apps/modern/features/libraries/hooks/api/useTogglePlayed';
+import { ItemAction } from '@/constants/itemAction';
+import globalize from '@/lib/globalize';
 
 interface PlayedButtonProps {
     className?: string;
@@ -47,8 +47,11 @@ const PlayedButton: FC<PlayedButtonProps> = ({
                 itemId,
                 isPlayed
             },
-            { onSuccess: async() => {
-                await queryClient.invalidateQueries({
+            { onSuccess: () => {
+                // Without a key, invalidateQueries would match every query.
+                if (!queryKey) return;
+
+                void queryClient.invalidateQueries({
                     queryKey,
                     type: 'all',
                     refetchType: 'active'

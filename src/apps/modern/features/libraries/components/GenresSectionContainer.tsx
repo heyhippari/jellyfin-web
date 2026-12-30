@@ -6,7 +6,7 @@ import { ItemSortBy } from '@jellyfin/sdk/lib/generated-client/models/item-sort-
 import { SortOrder } from '@jellyfin/sdk/lib/generated-client/models/sort-order';
 import React, { type FC } from 'react';
 
-import { useItems } from 'apps/modern/features/libraries/hooks/api/useItems';
+import { getItemsQuery, useItems } from 'apps/modern/features/libraries/hooks/api/useItems';
 import { CardShape } from 'components/cardbuilder/utils/shape';
 import { useApi } from 'hooks/useApi';
 import Loading from 'components/loading/LoadingComponent';
@@ -28,7 +28,7 @@ const GenresSectionContainer: FC<GenresSectionContainerProps> = ({
     itemType,
     genre
 }) => {
-    const { serverId } = useApi();
+    const { api, serverId, user } = useApi();
     const getParametersOptions = () => {
         return {
             sortBy: [ItemSortBy.Random],
@@ -49,6 +49,9 @@ const GenresSectionContainer: FC<GenresSectionContainerProps> = ({
     };
 
     const { isLoading, data: itemsResult } = useItems(getParametersOptions());
+
+    // The exact key of the useItems query above, so favourite/played changes refresh only this section.
+    const queryKey = getItemsQuery(api, { ...getParametersOptions(), userId: user?.Id }).queryKey;
 
     const getRouteUrl = (item: ItemDto) => {
         return appRouter.getRouteUrl(item, {
@@ -75,8 +78,10 @@ const GenresSectionContainer: FC<GenresSectionContainerProps> = ({
             shape: collectionType === CollectionType.Music ? CardShape.SquareOverflow : CardShape.PortraitOverflow,
             showParentTitle: collectionType === CollectionType.Music,
             showYear: collectionType !== CollectionType.Music,
-            serverId
+            serverId,
+            queryKey
         }}
+        itemsContainerProps={{ queryKey }}
     />;
 };
 

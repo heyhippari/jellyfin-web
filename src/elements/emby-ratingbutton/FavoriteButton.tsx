@@ -3,9 +3,9 @@ import { type QueryKey, useQueryClient } from '@tanstack/react-query';
 import IconButton from '@mui/material/IconButton';
 import FavoriteIcon from '@mui/icons-material/Favorite';
 
-import { useToggleFavoriteMutation } from 'apps/modern/features/libraries/hooks/api/useToggleFavorite';
-import { ItemAction } from 'constants/itemAction';
-import globalize from 'lib/globalize';
+import { useToggleFavoriteMutation } from '@/apps/modern/features/libraries/hooks/api/useToggleFavorite';
+import { ItemAction } from '@/constants/itemAction';
+import globalize from '@/lib/globalize';
 
 interface FavoriteButtonProps {
     className?: string;
@@ -33,8 +33,11 @@ const FavoriteButton: FC<FavoriteButtonProps> = ({
                 itemId,
                 isFavorite
             },
-            { onSuccess: async() => {
-                await queryClient.invalidateQueries({
+            { onSuccess: () => {
+                // Without a key, invalidateQueries would match every query.
+                if (!queryKey) return;
+
+                void queryClient.invalidateQueries({
                     queryKey,
                     type: 'all',
                     refetchType: 'active'

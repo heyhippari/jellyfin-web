@@ -1,4 +1,5 @@
 import type { CollectionType } from '@jellyfin/sdk/lib/generated-client/models/collection-type';
+import type { QueryKey } from '@tanstack/react-query';
 import type { ItemSortBy } from '@jellyfin/sdk/lib/generated-client/models/item-sort-by';
 
 import type { TextLineOpts } from 'components/common/textLines/types';
@@ -7,6 +8,8 @@ import { ItemAction } from 'constants/itemAction';
 import type { ItemDto } from './base/models/item-dto';
 
 export interface ListOptions extends TextLineOpts {
+    /** Query key invalidated when a user data button (played/favorite) changes an item. */
+    queryKey?: QueryKey;
     items?: ItemDto[] | null;
     index?: string;
     showIndex?: boolean;

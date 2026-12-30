@@ -59,7 +59,8 @@ const ItemsView: FC = () => {
     const getListOptions = useCallback(() => {
         const listOptions: ListOptions = {
             items: itemsResult?.data?.Items ?? [],
-            context: collectionType
+            context: collectionType,
+            queryKey: allViewsQueryKey
         };
 
         if (viewType === LibraryTab.Songs) {
@@ -76,7 +77,7 @@ const ItemsView: FC = () => {
         }
 
         return listOptions;
-    }, [itemsResult?.data?.Items, collectionType, viewType, libraryViewSettings.SortBy]);
+    }, [itemsResult?.data?.Items, collectionType, viewType, libraryViewSettings.SortBy, allViewsQueryKey]);
 
     const getCardOptions = useCallback(() => {
         let shape;

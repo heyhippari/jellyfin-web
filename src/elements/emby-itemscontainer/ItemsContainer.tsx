@@ -177,9 +177,12 @@ const ItemsContainer: FC<PropsWithChildren<ItemsContainerProps>> = ({
         }
     }, []);
 
-    const invalidateQueries = useCallback(() => (
-        queryClient.invalidateQueries({ queryKey })
-    ), [queryClient, queryKey]);
+    const invalidateQueries = useCallback(() => {
+        // Without a key, invalidateQueries would match every query.
+        if (!queryKey) return;
+
+        return queryClient.invalidateQueries({ queryKey });
+    }, [queryClient, queryKey]);
 
     const notifyRefreshNeeded = useCallback(
         (isInForeground: boolean) => {

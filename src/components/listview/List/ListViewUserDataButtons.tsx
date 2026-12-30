@@ -62,6 +62,7 @@ const ListViewUserDataButtons: FC<ListViewUserDataButtonsProps> = ({
                             isPlayed={Played}
                             itemId={item.Id}
                             itemType={item.Type}
+                            queryKey={listOptions.queryKey}
                         />
                     )}
 
@@ -71,6 +72,7 @@ const ListViewUserDataButtons: FC<ListViewUserDataButtonsProps> = ({
                             className='listItemButton'
                             isFavorite={IsFavorite}
                             itemId={item.Id}
+                            queryKey={listOptions.queryKey}
                         />
                     )}
                 </>
