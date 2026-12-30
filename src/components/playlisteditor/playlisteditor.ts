@@ -12,7 +12,8 @@ import { ServerConnections } from 'lib/jellyfin-apiclient';
 import { currentSettings as userSettings } from 'scripts/settings/userSettings';
 import dom from 'utils/dom';
 import Events from 'utils/events';
-import { queryClient } from 'utils/query/queryClient';
+import { queryClient } from '@/utils/query/queryClient';
+import { invalidateItemLists } from '@/utils/query/invalidateItemLists';
 import { isBlank } from 'utils/string';
 
 import dialogHelper from '../dialogHelper/dialogHelper';
@@ -112,6 +113,8 @@ function createPlaylist(dlg: DialogElement) {
             void queryClient.invalidateQueries({
                 queryKey: ['User', apiClient?.getCurrentUserId(), 'Views']
             });
+            // Refresh ['Items', params] lists that include playlists. REFRESH_NEEDED below covers the library views.
+            void invalidateItemLists(queryClient, { itemTypes: [ BaseItemKind.Playlist ], includeViewByType: false });
             // If a new playlist is created, then trigger a refresh of the library views
             Events.trigger(document, EventType.REFRESH_NEEDED);
 
@@ -174,6 +177,9 @@ function addToPlaylist(dlg: DialogElement, id: string) {
         .then(() => {
             dlg.submitted = true;
             dialogHelper.close(dlg);
+
+            // Refresh the playlist's contents, and the lists and library views that include playlists
+            void invalidateItemLists(queryClient, { parentId: id, itemTypes: [ BaseItemKind.Playlist ] });
         });
 }
 

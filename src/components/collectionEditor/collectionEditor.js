@@ -23,7 +23,8 @@ import toast from '../toast/toast';
 
 import { EventType } from 'constants/eventType';
 import Events from 'utils/events';
-import { queryClient } from 'utils/query/queryClient';
+import { queryClient } from '@/utils/query/queryClient';
+import { invalidateItemLists } from '@/utils/query/invalidateItemLists';
 
 let currentServerId;
 
@@ -64,6 +65,8 @@ async function createCollection(dlg) {
     void queryClient.invalidateQueries({
         queryKey: ['User', ServerConnections.getApiClient(currentServerId).getCurrentUserId(), 'Views']
     });
+    // Refresh ['Items', params] lists that include collections. REFRESH_NEEDED below covers the library views.
+    void invalidateItemLists(queryClient, { itemTypes: [ BaseItemKind.BoxSet ], includeViewByType: false });
     // If a new collection is created, then trigger a refresh of the library views
     Events.trigger(document, EventType.REFRESH_NEEDED);
 
@@ -87,6 +90,9 @@ async function addToCollection(dlg, id) {
 
     dlg.submitted = true;
     dialogHelper.close(dlg);
+
+    // Refresh the collection's contents, and the lists and library views that include collections
+    void invalidateItemLists(queryClient, { parentId: id, itemTypes: [ BaseItemKind.BoxSet ] });
 
     toast(globalize.translate('MessageItemsAdded'));
 }

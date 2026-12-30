@@ -18,6 +18,9 @@ import * as userSettings from '../scripts/settings/userSettings';
 import { getPlaylistApi } from '@jellyfin/sdk/lib/utils/api/playlist-api';
 import { getCollectionApi } from '@jellyfin/sdk/lib/utils/api/collection-api';
 
+import { invalidateItemLists } from '@/utils/query/invalidateItemLists';
+import { queryClient } from '@/utils/query/queryClient';
+
 /** Item types that support downloading all children. */
 const DOWNLOAD_ALL_TYPES = [
     BaseItemKind.BoxSet,
@@ -620,6 +623,7 @@ function executeCommand(item, id, options) {
                     playlistId: options.playlistId,
                     entryIds: [item.PlaylistItemId]
                 }).then(function () {
+                    void invalidateItemLists(queryClient, { parentId: options.playlistId });
                     getResolveFunction(resolve, id, true)();
                 });
                 break;
@@ -629,6 +633,7 @@ function executeCommand(item, id, options) {
                     itemId: item.PlaylistItemId,
                     newIndex: 0
                 }).then(function () {
+                    void invalidateItemLists(queryClient, { parentId: options.playlistId });
                     getResolveFunction(resolve, id, true)();
                 });
                 break;
@@ -638,6 +643,7 @@ function executeCommand(item, id, options) {
                     itemId: item.PlaylistItemId,
                     newIndex: item.PlaylistItemCount - 1
                 }).then(function () {
+                    void invalidateItemLists(queryClient, { parentId: options.playlistId });
                     getResolveFunction(resolve, id, true)();
                 });
                 break;
@@ -646,6 +652,7 @@ function executeCommand(item, id, options) {
                     collectionId: options.collectionId,
                     ids: [item.Id]
                 }).then(function () {
+                    void invalidateItemLists(queryClient, { parentId: options.collectionId });
                     getResolveFunction(resolve, id, true)();
                 });
                 break;
