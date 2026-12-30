@@ -1,5 +1,6 @@
 import { AppFeature } from 'constants/appFeature';
-import { queryClient } from 'utils/query/queryClient';
+import { invalidateItemReferences } from '@/utils/query/invalidateItemReferences';
+import { queryClient } from '@/utils/query/queryClient';
 
 import dialogHelper from '../dialogHelper/dialogHelper';
 import loading from '../loading/loading';
@@ -36,9 +37,9 @@ async function reload(page, item, focusContext) {
     const apiClient = ServerConnections.getApiClient(item ? item.ServerId : currentItem.ServerId);
     if (!item) item = await apiClient.getItem(apiClient.getCurrentUserId(), currentItem.Id);
 
-    // NOTE: We have to invalidate all queries for the user because images can show up in various places in the app and
-    // we want them all to update when changed.
-    void queryClient.invalidateQueries(['User', apiClient.getCurrentUserId()]);
+    // NOTE: Images can show up in various places in the app (including inherited by other items) and we want them all
+    // to update when changed, so invalidate every query whose data references this item.
+    void invalidateItemReferences(queryClient, item.Id);
 
     reloadItem(page, item, apiClient, focusContext);
 }
