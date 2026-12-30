@@ -3,7 +3,8 @@ import { getUserApi } from '@jellyfin/sdk/lib/utils/api/user-api';
 import { useMutation } from '@tanstack/react-query';
 import { useApi } from 'hooks/useApi';
 import { queryClient } from 'utils/query/queryClient';
-import { QUERY_KEY } from 'hooks/api/useUser';
+import { QUERY_KEY } from '@/hooks/api/useUser';
+import { QUERY_KEY as USERS_QUERY_KEY } from '@/hooks/useUsers';
 
 export const useUpdateUser = () => {
     const { api } = useApi();
@@ -16,6 +17,9 @@ export const useUpdateUser = () => {
         onSuccess: (_, params) => {
             void queryClient.invalidateQueries({
                 queryKey: [QUERY_KEY, params.userId]
+            });
+            void queryClient.invalidateQueries({
+                queryKey: [USERS_QUERY_KEY]
             });
         }
     });
