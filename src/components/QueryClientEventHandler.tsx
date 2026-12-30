@@ -1,10 +1,11 @@
+import type { UserDataChangedMessage } from '@jellyfin/sdk/lib/generated-client/models/user-data-changed-message';
 import { OutboundWebSocketMessageType } from '@jellyfin/sdk/lib/websocket';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, type FC } from 'react';
 
-import { EventType } from 'constants/eventType';
-import { useApi } from 'hooks/useApi';
-import Events from 'utils/events';
+import { EventType } from '@/constants/eventType';
+import { useApi } from '@/hooks/useApi';
+import Events from '@/utils/events';
 
 /** Component that handles mapping events to query client actions. */
 const QueryClientEventHandler: FC = () => {
@@ -37,9 +38,18 @@ const QueryClientEventHandler: FC = () => {
         };
     }, [invalidateItemQueries]);
 
+    const onUserDataChanged = useCallback((message: UserDataChangedMessage) => {
+        // Guid formatting may differ (dashes/casing), so normalize before comparing.
+        const normalize = (id: string | undefined) => id?.replace(/-/g, '').toLowerCase();
+        const messageUserId = normalize(message.Data?.UserId);
+        if (!messageUserId || messageUserId !== normalize(user?.Id)) return;
+
+        return invalidateItemQueries();
+    }, [invalidateItemQueries, user?.Id]);
+
     useEffect(() => (
-        api?.subscribe([OutboundWebSocketMessageType.UserDataChanged], invalidateItemQueries)
-    ), [api, invalidateItemQueries]);
+        api?.subscribe([OutboundWebSocketMessageType.UserDataChanged], onUserDataChanged)
+    ), [api, onUserDataChanged]);
 
     return null;
 };
