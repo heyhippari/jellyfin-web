@@ -19,7 +19,7 @@ export let queryClient: QueryClient;
 
 /** Query cache for handling query errors and side effects. */
 const queryCache = new QueryCache({
-    onError: (error, { queryKey }) => {
+    onError: (error, query) => {
         if (!queryClient) return;
 
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -27,10 +27,18 @@ const queryCache = new QueryCache({
         const status = requestError?.response?.status || requestError?.status || requestError?.statusCode;
         if (status === HTTP_UNAUTHORIZED) {
             try {
-                // If a query fails due to authorization, cancel it and remove it from the cache to prevent showing
+                // If a query fails due to authorization, cancel it and drop its data to prevent showing
                 // unauthorized data.
-                void queryClient.cancelQueries({ queryKey });
-                queryClient.setQueryData(queryKey, null);
+                void queryClient.cancelQueries({ queryKey: query.queryKey, exact: true });
+                if (query.getObserversCount() === 0) {
+                    queryClient.removeQueries({ queryKey: query.queryKey, exact: true });
+                } else {
+                    // Removing an observed query makes its observers build a fresh query, which fetches, fails with
+                    // another 401 and is removed again (endless loop). Keep the query in its error state and only
+                    // clear the stale data. This does not refetch: observers only fetch on mount, key change or
+                    // enable change.
+                    query.setState({ data: undefined });
+                }
             } catch (e) {
                 console.warn('[QueryCache] failed to remove unauthorized data', e);
             }
